@@ -21,6 +21,7 @@ type apiConfig struct {
 	dbURL          string
 	fileserverHits atomic.Int32
 	db             *database.Queries
+	platform       string
 }
 
 func main() {
@@ -35,6 +36,7 @@ func main() {
 		port:         port,
 		filepathRoot: os.Getenv("FILEPATH_ROOT"),
 		dbURL:        os.Getenv("DB_URL"),
+		platform:     os.Getenv("PLATFORM"),
 	}
 
 	db, err := sql.Open("postgres", apiCfg.dbURL)
@@ -56,6 +58,7 @@ func main() {
 	mux.HandleFunc("GET /admin/metrics", apiCfg.handlerMetrics)
 	mux.HandleFunc("POST /admin/reset", apiCfg.handlerReset)
 	mux.HandleFunc("POST /api/validate_chirp", handlerValidateChirp)
+	mux.HandleFunc("POST /api/users", apiCfg.handlerUserCreate)
 
 	server := &http.Server{
 		Handler: mux,
