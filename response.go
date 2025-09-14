@@ -4,9 +4,21 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"time"
 )
 
-type errResponse struct {
+type UserResponse struct {
+	Id        string    `json:"id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Email     string    `json:"email"`
+}
+
+type ValidateChirpResponse struct {
+	CleanedBody string `json:"cleaned_body"`
+}
+
+type ErrResponse struct {
 	Error string `json:"error"`
 }
 
@@ -19,7 +31,7 @@ func resError(w http.ResponseWriter, code int, msg string, err error) {
 		log.Printf("responding with 5xx error: %v", msg)
 	}
 
-	resJSON(w, code, errResponse{
+	resJSON(w, code, ErrResponse{
 		Error: msg,
 	})
 }
