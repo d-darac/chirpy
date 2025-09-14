@@ -7,22 +7,12 @@ import (
 	"net/http"
 	"os"
 	"strconv"
-	"sync/atomic"
 
+	"github.com/d-darac/chirpy/internal/api"
 	"github.com/d-darac/chirpy/internal/database"
 	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
 )
-
-type apiConfig struct {
-	host           string
-	port           int
-	filepathRoot   string
-	dbURL          string
-	fileserverHits atomic.Int32
-	db             *database.Queries
-	platform       string
-}
 
 func main() {
 	godotenv.Load()
@@ -31,15 +21,15 @@ func main() {
 		log.Fatalf("couldn't convert value of PORT env variable: %v", err)
 	}
 
-	apiCfg := apiConfig{
-		host:         os.Getenv("HOST"),
-		port:         port,
-		filepathRoot: os.Getenv("FILEPATH_ROOT"),
-		dbURL:        os.Getenv("DB_URL"),
-		platform:     os.Getenv("PLATFORM"),
+	apiCfg := api.ApiConfig{
+		Host:         os.Getenv("HOST"),
+		Port:         port,
+		FilepathRoot: os.Getenv("FILEPATH_ROOT"),
+		DbURL:        os.Getenv("DB_URL"),
+		Platform:     os.Getenv("PLATFORM"),
 	}
 
-	db, err := sql.Open("postgres", apiCfg.dbURL)
+	db, err := sql.Open("postgres", apiCfg.DbURL)
 	if err != nil {
 		log.Fatalf("couln't open database: %v", err)
 	}
@@ -49,22 +39,22 @@ func main() {
 		log.Fatalf("couldn't connect to databse: %v", err)
 	}
 
-	apiCfg.db = database.New(db)
+	apiCfg.Db = database.New(db)
 
 	mux := http.NewServeMux()
 
-	mux.Handle("/app/", apiCfg.middlewareMetricsInc(http.StripPrefix("/app", http.FileServer(http.Dir(apiCfg.filepathRoot)))))
-	mux.HandleFunc("GET /api/healthz", handlerReadiness)
-	mux.HandleFunc("GET /admin/metrics", apiCfg.handlerMetrics)
-	mux.HandleFunc("POST /admin/reset", apiCfg.handlerReset)
-	mux.HandleFunc("POST /api/validate_chirp", handlerValidateChirp)
-	mux.HandleFunc("POST /api/users", apiCfg.handlerUserCreate)
+	mux.Handle("/app/", apiCfg.MiddlewareMetricsInc(http.StripPrefix("/app", http.FileServer(http.Dir(apiCfg.FilepathRoot)))))
+	mux.HandleFunc("GET /api/healthz", apiCfg.HandlerReadiness)
+	mux.HandleFunc("GET /admin/metrics", apiCfg.HandlerMetrics)
+	mux.HandleFunc("POST /admin/reset", apiCfg.HandlerReset)
+	mux.HandleFunc("POST /api/validate_chirp", apiCfg.HandlerValidateChirp)
+	mux.HandleFunc("POST /api/users", apiCfg.HandlerUserCreate)
 
 	server := &http.Server{
 		Handler: mux,
-		Addr:    fmt.Sprintf("%s:%d", apiCfg.host, apiCfg.port),
+		Addr:    fmt.Sprintf("%s:%d", apiCfg.Host, apiCfg.Port),
 	}
 
-	fmt.Printf("server listening on port: %d\n", apiCfg.port)
+	fmt.Printf("server listening on port: %d\n", apiCfg.Port)
 	log.Fatal(server.ListenAndServe())
 }

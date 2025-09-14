@@ -1,18 +1,18 @@
-package main
+package api
 
 import (
 	"log"
 	"net/http"
 )
 
-func (cfg *apiConfig) handlerReset(w http.ResponseWriter, r *http.Request) {
-	if cfg.platform != "dev" {
+func (cfg *ApiConfig) HandlerReset(w http.ResponseWriter, r *http.Request) {
+	if cfg.Platform != "dev" {
 		resError(w, http.StatusForbidden, "Reset is only allowed in dev environment.", nil)
 		return
 	}
 
-	cfg.fileserverHits.Store(0)
-	if err := cfg.db.DeleteUsers(r.Context()); err != nil {
+	cfg.FileserverHits.Store(0)
+	if err := cfg.Db.DeleteUsers(r.Context()); err != nil {
 		log.Print("error deleting users")
 		resError(w, http.StatusInternalServerError, "Something went wrong", err)
 		return

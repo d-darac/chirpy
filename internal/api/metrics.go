@@ -1,11 +1,11 @@
-package main
+package api
 
 import (
 	"fmt"
 	"net/http"
 )
 
-func (cfg *apiConfig) handlerMetrics(w http.ResponseWriter, r *http.Request) {
+func (cfg *ApiConfig) HandlerMetrics(w http.ResponseWriter, r *http.Request) {
 	w.Header().Add("Content-Type", "text/html")
 	w.WriteHeader(http.StatusOK)
 	w.Write(
@@ -18,7 +18,7 @@ func (cfg *apiConfig) handlerMetrics(w http.ResponseWriter, r *http.Request) {
   </body>
 </html>
 `,
-				cfg.fileserverHits.Load(),
+				cfg.FileserverHits.Load(),
 			),
 		),
 	)
