@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"slices"
@@ -52,6 +53,57 @@ func (cfg *ApiConfig) HandlerCreateChirp(w http.ResponseWriter, r *http.Request)
 		CreatedAt: chirp.CreatedAt,
 		UpdatedAt: chirp.UpdatedAt,
 		Body:      cleanText(params.Body, profaneWords),
+		UserId:    chirp.UserID,
+	})
+}
+
+func (cfg *ApiConfig) HandlerGetChirps(w http.ResponseWriter, r *http.Request) {
+	dbChirps, err := cfg.Db.GetChirps(r.Context())
+	if err != nil {
+		log.Print("error getting chirps")
+		resError(w, http.StatusInternalServerError, "Something went wrong", err)
+	}
+
+	chirps := []ChirpResponse{}
+
+	for _, dbChirp := range dbChirps {
+		chirps = append(chirps, ChirpResponse{
+			Id:        dbChirp.ID,
+			CreatedAt: dbChirp.CreatedAt,
+			UpdatedAt: dbChirp.UpdatedAt,
+			Body:      dbChirp.Body,
+			UserId:    dbChirp.UserID,
+		})
+	}
+
+	resJSON(w, http.StatusOK, chirps)
+}
+
+func (cfg *ApiConfig) HandlerGetChirpById(w http.ResponseWriter, r *http.Request) {
+	pathParam := r.PathValue("chirpID")
+	id, err := uuid.Parse(pathParam)
+	if err != nil {
+		resError(w, http.StatusBadRequest, "Invalid ID", err)
+		return
+	}
+
+	chirp, err := cfg.Db.GetChirpById(r.Context(), id)
+	if err != nil {
+		if strings.Contains(err.Error(), "no rows in result set") {
+			resError(w, http.StatusNotFound, fmt.Sprintf("Chirp with id: %v not found", pathParam), nil)
+			return
+		}
+
+		log.Print("error getting chirp")
+		resError(w, http.StatusInternalServerError, "Something went wrong", err)
+		return
+	}
+
+	resJSON(w, http.StatusOK, ChirpResponse{
+		Id:        chirp.ID,
+		CreatedAt: chirp.CreatedAt,
+		UpdatedAt: chirp.UpdatedAt,
+		Body:      chirp.Body,
 		UserId:    chirp.UserID,
 	})
 }
