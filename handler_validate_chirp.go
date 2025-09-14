@@ -8,21 +8,17 @@ import (
 	"strings"
 )
 
-type parameters struct {
-	Body string `json:"body"`
-}
-
-type resData struct {
-	CleanedBody string `json:"cleaned_body"`
-}
-
 func handlerValidateChirp(w http.ResponseWriter, r *http.Request) {
+	type parameters struct {
+		Body string `json:"body"`
+	}
+
 	decoder := json.NewDecoder(r.Body)
 
 	params := parameters{}
 
 	if err := decoder.Decode(&params); err != nil {
-		log.Printf("error decoding parameters: %v", err)
+		log.Print("error decoding parameters")
 		if strings.Contains(err.Error(), "invalid character") {
 			resError(w, http.StatusBadRequest, err.Error(), nil)
 			return
@@ -38,11 +34,9 @@ func handlerValidateChirp(w http.ResponseWriter, r *http.Request) {
 
 	profaneWords := []string{"kerfuffle", "sharbert", "fornax"}
 
-	resData := resData{
+	resJSON(w, http.StatusOK, ValidateChirpResponse{
 		CleanedBody: cleanText(params.Body, profaneWords),
-	}
-
-	resJSON(w, http.StatusOK, resData)
+	})
 }
 
 func cleanText(text string, wordsToMask []string) string {
