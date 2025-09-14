@@ -6,7 +6,7 @@ import (
 	"net/http"
 )
 
-func (cfg *ApiConfig) HandlerUserCreate(w http.ResponseWriter, r *http.Request) {
+func (cfg *ApiConfig) HandlerCreateUser(w http.ResponseWriter, r *http.Request) {
 	type parameters struct {
 		Email string `json:"email"`
 	}
@@ -29,7 +29,7 @@ func (cfg *ApiConfig) HandlerUserCreate(w http.ResponseWriter, r *http.Request) 
 	}
 
 	resJSON(w, http.StatusCreated, UserResponse{
-		Id:        user.ID.String(),
+		Id:        user.ID,
 		CreatedAt: user.CreatedAt,
 		UpdatedAt: user.UpdatedAt,
 		Email:     user.Email,
