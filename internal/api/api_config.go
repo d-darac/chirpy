@@ -14,4 +14,5 @@ type ApiConfig struct {
 	FileserverHits atomic.Int32
 	Db             *database.Queries
 	Platform       string
+	JWTSecret      string
 }
