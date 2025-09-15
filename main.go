@@ -27,6 +27,7 @@ func main() {
 		FilepathRoot: os.Getenv("FILEPATH_ROOT"),
 		DbURL:        os.Getenv("DB_URL"),
 		Platform:     os.Getenv("PLATFORM"),
+		JWTSecret:    os.Getenv("JWT_SECRET"),
 	}
 
 	db, err := sql.Open("postgres", apiCfg.DbURL)
