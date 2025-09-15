@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"fmt"
+	"net/http"
 	"testing"
 	"time"
 
@@ -64,7 +66,7 @@ func TestCheckPasswordHash(t *testing.T) {
 func TestValidateJWT(t *testing.T) {
 	secret := "OvLFvyR2tavME9vZaMWT2GoAc2a0rHE7FFtPS7CyAVbFfF3BiZkUaDtTfmSiQthw"
 	id := uuid.New()
-	jwt, _ := MakeJWT(id, secret, time.Hour)
+	JWT, _ := MakeJWT(id, secret, time.Hour)
 
 	tests := []struct {
 		name       string
@@ -75,7 +77,7 @@ func TestValidateJWT(t *testing.T) {
 	}{
 		{
 			name:       "Valid jwt",
-			token:      jwt,
+			token:      JWT,
 			secret:     secret,
 			wantUserID: id,
 			wantErr:    false,
@@ -89,7 +91,7 @@ func TestValidateJWT(t *testing.T) {
 		},
 		{
 			name:       "Wrong secret",
-			token:      jwt,
+			token:      JWT,
 			secret:     "wrong_secret",
 			wantUserID: uuid.Nil,
 			wantErr:    true,
@@ -105,6 +107,61 @@ func TestValidateJWT(t *testing.T) {
 			}
 			if gotUserID != tt.wantUserID {
 				t.Errorf("ValidateJWT() gotUserID = %v, want %v", gotUserID, tt.wantUserID)
+			}
+		})
+	}
+}
+
+func TestGetBearerToken(t *testing.T) {
+	JWTString := "jwt.token.string"
+	header := http.Header{}
+	header.Add("Authorization", fmt.Sprintf("Bearer %s", JWTString))
+
+	tests := []struct {
+		name          string
+		header        http.Header
+		wantJWTString string
+		wantErr       bool
+	}{
+		{
+			name:          "Valid Authorization header",
+			header:        header,
+			wantJWTString: JWTString,
+			wantErr:       false,
+		},
+		{
+			name:          "Missing Authorization header",
+			header:        http.Header{},
+			wantJWTString: "",
+			wantErr:       true,
+		},
+		{
+			name: "Missing 'Bearer' prefix",
+			header: http.Header{
+				"Authorization": []string{JWTString},
+			},
+			wantJWTString: "",
+			wantErr:       true,
+		},
+		{
+			name: "Missing token",
+			header: http.Header{
+				"Authorization": []string{"Bearer"},
+			},
+			wantJWTString: "",
+			wantErr:       true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotJWTString, err := GetBearerToken(tt.header)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("GetBearerToken() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if gotJWTString != tt.wantJWTString {
+				t.Errorf("GetBearerToken() gotJWTString = %v, want %v", gotJWTString, tt.wantJWTString)
 			}
 		})
 	}
