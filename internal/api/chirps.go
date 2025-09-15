@@ -8,14 +8,42 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/d-darac/chirpy/internal/auth"
 	"github.com/d-darac/chirpy/internal/database"
 	"github.com/google/uuid"
 )
 
 func (cfg *ApiConfig) HandlerCreateChirp(w http.ResponseWriter, r *http.Request) {
 	type parameters struct {
-		Body   string    `json:"body"`
-		UserId uuid.UUID `json:"user_id"`
+		Body string `json:"body"`
+	}
+
+	type response struct {
+		Chirp ChirpResponse
+	}
+
+	jwt, err := auth.GetBearerToken(r.Header)
+	if err != nil {
+		resError(w, http.StatusUnauthorized, err.Error(), nil)
+		return
+	}
+
+	userId, err := auth.ValidateJWT(jwt, cfg.JWTSecret)
+	if err != nil {
+		resError(w, http.StatusUnauthorized, err.Error(), nil)
+		return
+	}
+
+	user, err := cfg.Db.GetUserById(r.Context(), userId)
+	if err != nil {
+		if strings.Contains(err.Error(), "no rows in result set") {
+			resError(w, http.StatusNotFound, fmt.Sprintf("User with id: %v not found", userId), nil)
+			return
+		}
+
+		log.Print("error getting user")
+		resError(w, http.StatusInternalServerError, "Something went wrong", err)
+		return
 	}
 
 	decoder := json.NewDecoder(r.Body)
@@ -41,23 +69,29 @@ func (cfg *ApiConfig) HandlerCreateChirp(w http.ResponseWriter, r *http.Request)
 
 	chirp, err := cfg.Db.CreateChirp(r.Context(), database.CreateChirpParams{
 		Body:   params.Body,
-		UserID: params.UserId,
+		UserID: user.ID,
 	})
 	if err != nil {
 		log.Print("error creating chirp")
 		resError(w, http.StatusInternalServerError, "Something went wrong", err)
 	}
 
-	resJSON(w, http.StatusCreated, ChirpResponse{
-		Id:        chirp.ID,
-		CreatedAt: chirp.CreatedAt,
-		UpdatedAt: chirp.UpdatedAt,
-		Body:      cleanText(params.Body, profaneWords),
-		UserId:    chirp.UserID,
+	resJSON(w, http.StatusCreated, response{
+		Chirp: ChirpResponse{
+			Id:        chirp.ID,
+			CreatedAt: chirp.CreatedAt,
+			UpdatedAt: chirp.UpdatedAt,
+			Body:      cleanText(params.Body, profaneWords),
+			UserId:    chirp.UserID,
+		},
 	})
 }
 
 func (cfg *ApiConfig) HandlerGetChirps(w http.ResponseWriter, r *http.Request) {
+	type response struct {
+		Chirps []ChirpResponse
+	}
+
 	dbChirps, err := cfg.Db.GetChirps(r.Context())
 	if err != nil {
 		log.Print("error getting chirps")
@@ -76,10 +110,16 @@ func (cfg *ApiConfig) HandlerGetChirps(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	resJSON(w, http.StatusOK, chirps)
+	resJSON(w, http.StatusOK, response{
+		Chirps: chirps,
+	})
 }
 
 func (cfg *ApiConfig) HandlerGetChirpById(w http.ResponseWriter, r *http.Request) {
+	type response struct {
+		Chirp ChirpResponse
+	}
+
 	pathParam := r.PathValue("chirpID")
 	id, err := uuid.Parse(pathParam)
 	if err != nil {
@@ -99,12 +139,14 @@ func (cfg *ApiConfig) HandlerGetChirpById(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	resJSON(w, http.StatusOK, ChirpResponse{
-		Id:        chirp.ID,
-		CreatedAt: chirp.CreatedAt,
-		UpdatedAt: chirp.UpdatedAt,
-		Body:      chirp.Body,
-		UserId:    chirp.UserID,
+	resJSON(w, http.StatusOK, response{
+		Chirp: ChirpResponse{
+			Id:        chirp.ID,
+			CreatedAt: chirp.CreatedAt,
+			UpdatedAt: chirp.UpdatedAt,
+			Body:      chirp.Body,
+			UserId:    chirp.UserID,
+		},
 	})
 }
 
