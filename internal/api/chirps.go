@@ -18,10 +18,6 @@ func (cfg *ApiConfig) HandlerCreateChirp(w http.ResponseWriter, r *http.Request)
 		Body string `json:"body"`
 	}
 
-	type response struct {
-		Chirp ChirpResponse
-	}
-
 	jwt, err := auth.GetBearerToken(r.Header)
 	if err != nil {
 		resError(w, http.StatusUnauthorized, err.Error(), nil)
@@ -76,14 +72,12 @@ func (cfg *ApiConfig) HandlerCreateChirp(w http.ResponseWriter, r *http.Request)
 		resError(w, http.StatusInternalServerError, "Something went wrong", err)
 	}
 
-	resJSON(w, http.StatusCreated, response{
-		Chirp: ChirpResponse{
-			Id:        chirp.ID,
-			CreatedAt: chirp.CreatedAt,
-			UpdatedAt: chirp.UpdatedAt,
-			Body:      cleanText(params.Body, profaneWords),
-			UserId:    chirp.UserID,
-		},
+	resJSON(w, http.StatusCreated, ChirpResponse{
+		Id:        chirp.ID,
+		CreatedAt: chirp.CreatedAt,
+		UpdatedAt: chirp.UpdatedAt,
+		Body:      cleanText(params.Body, profaneWords),
+		UserId:    chirp.UserID,
 	})
 }
 
@@ -116,10 +110,6 @@ func (cfg *ApiConfig) HandlerGetChirps(w http.ResponseWriter, r *http.Request) {
 }
 
 func (cfg *ApiConfig) HandlerGetChirpById(w http.ResponseWriter, r *http.Request) {
-	type response struct {
-		Chirp ChirpResponse
-	}
-
 	pathParam := r.PathValue("chirpID")
 	id, err := uuid.Parse(pathParam)
 	if err != nil {
@@ -139,14 +129,12 @@ func (cfg *ApiConfig) HandlerGetChirpById(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	resJSON(w, http.StatusOK, response{
-		Chirp: ChirpResponse{
-			Id:        chirp.ID,
-			CreatedAt: chirp.CreatedAt,
-			UpdatedAt: chirp.UpdatedAt,
-			Body:      chirp.Body,
-			UserId:    chirp.UserID,
-		},
+	resJSON(w, http.StatusOK, ChirpResponse{
+		Id:        chirp.ID,
+		CreatedAt: chirp.CreatedAt,
+		UpdatedAt: chirp.UpdatedAt,
+		Body:      chirp.Body,
+		UserId:    chirp.UserID,
 	})
 }
 

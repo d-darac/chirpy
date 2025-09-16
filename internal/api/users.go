@@ -15,10 +15,6 @@ func (cfg *ApiConfig) HandlerCreateUser(w http.ResponseWriter, r *http.Request) 
 		Password string `json:"password"`
 	}
 
-	type response struct {
-		User UserResponse
-	}
-
 	decoder := json.NewDecoder(r.Body)
 
 	params := parameters{}
@@ -46,12 +42,10 @@ func (cfg *ApiConfig) HandlerCreateUser(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	resJSON(w, http.StatusCreated, response{
-		User: UserResponse{
-			Id:        user.ID,
-			CreatedAt: user.CreatedAt,
-			UpdatedAt: user.UpdatedAt,
-			Email:     user.Email,
-		},
+	resJSON(w, http.StatusCreated, UserResponse{
+		Id:        user.ID,
+		CreatedAt: user.CreatedAt,
+		UpdatedAt: user.UpdatedAt,
+		Email:     user.Email,
 	})
 }
