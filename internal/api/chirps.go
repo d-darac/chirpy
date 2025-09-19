@@ -138,6 +138,68 @@ func (cfg *ApiConfig) HandlerGetChirpById(w http.ResponseWriter, r *http.Request
 	})
 }
 
+func (cfg *ApiConfig) HandlerDeleteChirp(w http.ResponseWriter, r *http.Request) {
+	pathParam := r.PathValue("chirpID")
+	chirpID, err := uuid.Parse(pathParam)
+	if err != nil {
+		resError(w, http.StatusBadRequest, "Invalid ID", err)
+		return
+	}
+
+	jwt, err := auth.GetBearerToken(r.Header)
+	if err != nil {
+		resError(w, http.StatusUnauthorized, err.Error(), nil)
+		return
+	}
+
+	userId, err := auth.ValidateJWT(jwt, cfg.JWTSecret)
+	if err != nil {
+		resError(w, http.StatusUnauthorized, err.Error(), nil)
+		return
+	}
+
+	user, err := cfg.Db.GetUserById(r.Context(), userId)
+	if err != nil {
+		if strings.Contains(err.Error(), "no rows in result set") {
+			resError(w, http.StatusNotFound, fmt.Sprintf("User with id: %v not found", userId), nil)
+			return
+		}
+
+		log.Print("error getting user")
+		resError(w, http.StatusInternalServerError, "Something went wrong", err)
+		return
+	}
+
+	chirp, err := cfg.Db.GetChirpById(r.Context(), chirpID)
+	if err != nil {
+		if strings.Contains(err.Error(), "no rows in result set") {
+			resError(w, http.StatusNotFound, fmt.Sprintf("Chirp with id: %v not found", pathParam), nil)
+			return
+		}
+
+		log.Print("error getting chirp")
+		resError(w, http.StatusInternalServerError, "Something went wrong", err)
+		return
+	}
+	if chirp.UserID != user.ID {
+		resError(w, http.StatusForbidden, fmt.Sprintf("User with id: %v is not the author of chirp with id: %v", user.ID, chirpID), nil)
+		return
+	}
+
+	if err := cfg.Db.DeleteChirp(r.Context(), chirpID); err != nil {
+		if strings.Contains(err.Error(), "no rows in result set") {
+			resError(w, http.StatusNotFound, fmt.Sprintf("Chirp with id: %v not found", userId), nil)
+			return
+		}
+
+		log.Print("error deleting chirp")
+		resError(w, http.StatusInternalServerError, "Something went wrong", err)
+		return
+	}
+
+	resJSON(w, http.StatusNoContent, nil)
+}
+
 func cleanText(text string, wordsToMask []string) string {
 	words := strings.Split(text, " ")
 	for i, word := range words {
