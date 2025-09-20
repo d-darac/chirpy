@@ -197,7 +197,7 @@ func (cfg *ApiConfig) HandlerDeleteChirp(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	resJSON(w, http.StatusNoContent, nil)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func cleanText(text string, wordsToMask []string) string {
