@@ -26,3 +26,11 @@ SET updated_at = $1,
 WHERE id = $4 
 RETURNING *;
 --
+
+-- name: UpdateUserPremiumStatus :one
+UPDATE users
+SET updated_at = $1,
+    is_chirpy_red = $2
+WHERE id = $3
+RETURNING *;
+--
