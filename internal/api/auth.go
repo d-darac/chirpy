@@ -70,10 +70,11 @@ func (cfg *ApiConfig) HandlerLogin(w http.ResponseWriter, r *http.Request) {
 
 	resJSON(w, http.StatusOK, response{
 		User: UserResponse{
-			Id:        user.ID,
-			CreatedAt: user.CreatedAt,
-			UpdatedAt: user.UpdatedAt,
-			Email:     user.Email,
+			Id:          user.ID,
+			CreatedAt:   user.CreatedAt,
+			UpdatedAt:   user.UpdatedAt,
+			Email:       user.Email,
+			IsChirpyRed: user.IsChirpyRed,
 		},
 		Token:        jwt,
 		RefreshToken: rTokenDB.Token,
@@ -146,5 +147,5 @@ func (cfg *ApiConfig) HandlerRevoke(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resJSON(w, http.StatusNoContent, nil)
+	w.WriteHeader(http.StatusNoContent)
 }
