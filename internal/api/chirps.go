@@ -83,8 +83,11 @@ func (cfg *ApiConfig) HandlerCreateChirp(w http.ResponseWriter, r *http.Request)
 
 func (cfg *ApiConfig) HandlerGetChirps(w http.ResponseWriter, r *http.Request) {
 	type response struct {
-		Chirps []ChirpResponse
+		Data []ChirpResponse `json:"data"`
 	}
+
+	authorId := uuid.Nil
+	authorIdString := r.URL.Query().Get("author_id")
 
 	dbChirps, err := cfg.Db.GetChirps(r.Context())
 	if err != nil {
@@ -92,9 +95,21 @@ func (cfg *ApiConfig) HandlerGetChirps(w http.ResponseWriter, r *http.Request) {
 		resError(w, http.StatusInternalServerError, "Something went wrong", err)
 	}
 
+	if authorIdString != "" {
+		authorId, err = uuid.Parse(authorIdString)
+		if err != nil {
+			resError(w, http.StatusBadRequest, "Invaid author ID", err)
+			return
+		}
+	}
+
 	chirps := []ChirpResponse{}
 
 	for _, dbChirp := range dbChirps {
+		if authorId != uuid.Nil && dbChirp.UserID != authorId {
+			continue
+		}
+
 		chirps = append(chirps, ChirpResponse{
 			Id:        dbChirp.ID,
 			CreatedAt: dbChirp.CreatedAt,
@@ -105,7 +120,7 @@ func (cfg *ApiConfig) HandlerGetChirps(w http.ResponseWriter, r *http.Request) {
 	}
 
 	resJSON(w, http.StatusOK, response{
-		Chirps: chirps,
+		Data: chirps,
 	})
 }
 
@@ -113,7 +128,7 @@ func (cfg *ApiConfig) HandlerGetChirpById(w http.ResponseWriter, r *http.Request
 	pathParam := r.PathValue("chirpID")
 	id, err := uuid.Parse(pathParam)
 	if err != nil {
-		resError(w, http.StatusBadRequest, "Invalid ID", err)
+		resError(w, http.StatusBadRequest, "Invalid chirp ID", err)
 		return
 	}
 
