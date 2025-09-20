@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"slices"
+	"sort"
 	"strings"
 
 	"github.com/d-darac/chirpy/internal/auth"
@@ -86,14 +87,14 @@ func (cfg *ApiConfig) HandlerGetChirps(w http.ResponseWriter, r *http.Request) {
 		Data []ChirpResponse `json:"data"`
 	}
 
-	authorId := uuid.Nil
-	authorIdString := r.URL.Query().Get("author_id")
-
 	dbChirps, err := cfg.Db.GetChirps(r.Context())
 	if err != nil {
 		log.Print("error getting chirps")
 		resError(w, http.StatusInternalServerError, "Something went wrong", err)
 	}
+
+	authorId := uuid.Nil
+	authorIdString := r.URL.Query().Get("author_id")
 
 	if authorIdString != "" {
 		authorId, err = uuid.Parse(authorIdString)
@@ -101,6 +102,13 @@ func (cfg *ApiConfig) HandlerGetChirps(w http.ResponseWriter, r *http.Request) {
 			resError(w, http.StatusBadRequest, "Invaid author ID", err)
 			return
 		}
+	}
+
+	sortDirection := "asc"
+	sortDirectionParam := r.URL.Query().Get("sort")
+
+	if strings.ToLower(sortDirectionParam) == "desc" {
+		sortDirection = "desc"
 	}
 
 	chirps := []ChirpResponse{}
@@ -118,6 +126,13 @@ func (cfg *ApiConfig) HandlerGetChirps(w http.ResponseWriter, r *http.Request) {
 			UserId:    dbChirp.UserID,
 		})
 	}
+
+	sort.Slice(chirps, func(i, j int) bool {
+		if sortDirection == "desc" {
+			return chirps[i].CreatedAt.After(chirps[j].CreatedAt)
+		}
+		return chirps[i].CreatedAt.Before(chirps[j].CreatedAt)
+	})
 
 	resJSON(w, http.StatusOK, response{
 		Data: chirps,
