@@ -28,6 +28,7 @@ func main() {
 		DbURL:        os.Getenv("DB_URL"),
 		Platform:     os.Getenv("PLATFORM"),
 		JWTSecret:    os.Getenv("JWT_SECRET"),
+		PolkaKey:     os.Getenv("POLKA_KEY"),
 	}
 
 	db, err := sql.Open("postgres", apiCfg.DbURL)
@@ -57,6 +58,7 @@ func main() {
 	mux.HandleFunc("POST /api/login", apiCfg.HandlerLogin)
 	mux.HandleFunc("POST /api/refresh", apiCfg.HandlerRefresh)
 	mux.HandleFunc("POST /api/revoke", apiCfg.HandlerRevoke)
+	mux.HandleFunc("POST /api/polka/webhooks", apiCfg.HandlerWebhooks)
 
 	server := &http.Server{
 		Handler: mux,
